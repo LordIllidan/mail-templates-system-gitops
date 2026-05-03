@@ -1,0 +1,24 @@
+name: Flux GitOps CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fluxcd/flux2/action@main
+      - uses: azure/setup-kubectl@v4
+      - run: flux check --pre
+      - run: kubectl kustomize clusters/dev > /tmp/dev.yaml
+      - run: kubectl kustomize clusters/prod > /tmp/prod.yaml
+      - uses: instrumenta/kubeval-action@master
+        with:
+          files: /tmp/dev.yaml,/tmp/prod.yaml
+        continue-on-error: true
